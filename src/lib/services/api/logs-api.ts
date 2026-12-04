@@ -11,7 +11,7 @@ export class LogsApi {
     const response = await this.httpClient.get<unknown>(`${environment.apiUrl}/logs`, {
       pipelineId: params.pipelineId,
       level: params.level,
-      filter: params.query,
+      query: params.query,
       limit: params.limit ?? 100
     });
 

@@ -14,6 +14,9 @@ import { normalizeListResponse } from './response-normalizer';
 
 type StoragePipelinePayload = {
   id?: string;
+  name?: string;
+  inputType?: PipelineInputType;
+  description?: string;
   source: string;
   enabled: boolean;
   parser: PipelineParserConfig;
@@ -132,7 +135,7 @@ export function normalizePipeline(pipeline: PipelineConfig): PipelineConfig {
 }
 
 function buildPipelineConfigJson(pipeline: PipelineConfig): PipelineConfigObject {
-  if (isRecord(pipeline.config) && Object.keys(pipeline.config).length > 0) {
+  if (!isRecord(pipeline.parser) && isRecord(pipeline.config) && Object.keys(pipeline.config).length > 0) {
     return pipeline.config;
   }
 
@@ -181,6 +184,9 @@ function toStoragePipelinePayload(payload: PipelineCreatePayload | PipelineUpdat
 
   return removeUndefined({
     id: payload.id,
+    name: payload.name,
+    inputType: payload.inputType,
+    description: payload.description,
     source: payload.source,
     enabled: payload.enabled,
     parser,
