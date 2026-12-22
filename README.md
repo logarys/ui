@@ -56,3 +56,11 @@ The API checks permissions for every request. Regular users with no pipeline ass
 ## Log search
 
 The default window covers the last 24 hours. Select a different preset, **Custom range** or **All time**. The first date is inclusive and the end exclusive. Search by text or RSQL expression, then filter by pipeline and severity. Case differences in severity do not affect matching. **Next** and **Previous** keep the same event window. Click **Search** to refresh the window.
+
+### Result columns
+
+The table splits JSON message objects and `context.extra` into columns using the fields present on the current page. Nested objects remain JSON, and plain text stays in **Message**. If the page contains more than 32 additional fields, use **Show all columns** to reveal the rest.
+
+Open any column heading to hide it or filter its values by a case-insensitive substring. **Filter by context** searches the complete context returned by the API, even when the column is hidden. These filters apply together to each loaded page. Use the main search for a server-side query across pages.
+
+Hidden columns still participate in filtering. Select a filter chip to remove it. **Show all columns** restores visibility without clearing filters. **Reset** clears both the search and the table settings.

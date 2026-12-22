@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { french } from './result-labels';
   import { recentRange, type LogLevel, type LogSearchParams } from '#lib/entities/log-entry.ts';
   import type { PipelineConfig } from '#lib/entities/pipeline-config.ts';
 
-  let { onSearch, pipelines = [], disabled = false }: {
+  let { onSearch, onReset, pipelines = [], disabled = false }: {
     onSearch: (filters: LogSearchParams) => Promise<void> | void;
+    onReset: () => void;
     pipelines?: PipelineConfig[];
     disabled?: boolean;
   } = $props();
@@ -36,15 +38,18 @@
     hours = 24;
     from = '';
     to = '';
+    onReset();
     await search();
   }
 </script>
 
 <form class="card filters" onsubmit={(event) => { event.preventDefault(); void search(); }}>
-  <input class="input" aria-label="Message or RSQL" maxlength="4096" bind:value={query} placeholder="Search message or source" disabled={disabled} />
+  <input class="input" aria-label={french ? 'Message ou RSQL' : 'Message or RSQL'}
+    maxlength="4096" bind:value={query}
+    placeholder={french ? 'Rechercher un message ou une source' : 'Search message or source'} disabled={disabled} />
 
   <select class="input" aria-label="Pipeline" bind:value={pipelineId} disabled={disabled}>
-    <option value="">All pipelines</option>
+    <option value="">{french ? 'Pipelines (tous)' : 'All pipelines'}</option>
     {#each pipelines as pipeline (pipeline.id ?? pipeline.name)}
       {#if pipeline.id}
         <option value={pipeline.id}>{pipeline.name}</option>
@@ -52,8 +57,8 @@
     {/each}
   </select>
 
-  <select class="input" aria-label="Level" bind:value={level} disabled={disabled}>
-    <option value="">All levels</option>
+  <select class="input" aria-label={french ? 'Niveau' : 'Level'} bind:value={level} disabled={disabled}>
+    <option value="">{french ? 'Tous les niveaux' : 'All levels'}</option>
     <option value="trace">Trace</option>
     <option value="debug">Debug</option>
     <option value="info">Info</option>
@@ -62,25 +67,25 @@
     <option value="critical">Critical</option>
   </select>
 
-  <select class="input" aria-label="Event time" bind:value={hours} disabled={disabled}>
-    <option value={1}>Last hour</option>
-    <option value={24}>Last 24 hours</option>
-    <option value={168}>Last 7 days</option>
-    <option value={720}>Last 30 days</option>
-    <option value={0}>All time</option>
-    <option value={-1}>Custom range</option>
+  <select class="input" aria-label={french ? 'Période' : 'Event time'} bind:value={hours} disabled={disabled}>
+    <option value={1}>{french ? 'Dernière heure' : 'Last hour'}</option>
+    <option value={24}>{french ? 'Dernières 24 h' : 'Last 24 hours'}</option>
+    <option value={168}>{french ? '7 derniers jours' : 'Last 7 days'}</option>
+    <option value={720}>{french ? '30 derniers jours' : 'Last 30 days'}</option>
+    <option value={0}>{french ? 'Toute période' : 'All time'}</option>
+    <option value={-1}>{french ? 'Personnalisée' : 'Custom range'}</option>
   </select>
 
-  <input class="input" aria-label="Page size" required type="number" min="1" max="1000" bind:value={limit} disabled={disabled} />
+  <input class="input" aria-label={french ? 'Résultats par page' : 'Page size'} required type="number" min="1" max="1000" bind:value={limit} disabled={disabled} />
 
-  <button class="btn" type="submit" disabled={disabled}>Search</button>
-  <button class="btn secondary" type="button" onclick={() => void reset()} disabled={disabled}>Reset</button>
+  <button class="btn" type="submit" disabled={disabled}>{french ? 'Rechercher' : 'Search'}</button>
+  <button class="btn secondary" type="button" onclick={() => void reset()} disabled={disabled}>{french ? 'Réinitialiser' : 'Reset'}</button>
   {#if hours < 0}
     <div class="range">
-      <label>From (local time)
+      <label>{french ? 'Début (heure locale)' : 'From (local time)'}
         <input class="input" type="datetime-local" bind:value={from} required disabled={disabled} />
       </label>
-      <label>Until (exclusive)
+      <label>{french ? 'Fin (exclue)' : 'Until (exclusive)'}
         <input class="input" type="datetime-local" bind:value={to} required disabled={disabled} />
       </label>
     </div>
@@ -90,7 +95,7 @@
 <style>
   .filters {
     display: grid;
-    grid-template-columns: minmax(180px, 2fr) minmax(120px, 1fr) 120px 155px 90px auto auto;
+    grid-template-columns: minmax(180px, 2fr) minmax(160px, 1fr) 160px 165px 90px auto auto;
     gap: 0.75rem;
     margin-bottom: 1rem;
   }
@@ -114,9 +119,26 @@
     cursor: not-allowed;
   }
 
-  @media (max-width: 1280px) {
+  @media (max-width: 1460px) {
     .filters {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .filters > input:first-child {
+      grid-column: span 2;
+    }
+  }
+
+  @media (max-width: 1040px) {
+    .filters {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+
+    .filters > * {
+      min-width: 0;
+      font-size: 0.875rem;
+      padding-inline: 0.4rem;
     }
   }
 </style>
