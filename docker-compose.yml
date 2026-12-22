@@ -1,20 +1,15 @@
+# Local development only. No database or broker ports on the host.
 services:
   nats:
     image: nats:2.11-alpine
-    container_name: logarys-nats
-    command:
-      - "-js"
-      - "-m"
-      - "8222"
-      - "-sd"
-      - "/data"
-    ports:
-      - "4222:4222"
-      - "8222:8222"
+    command: ["-c", "/etc/nats/local.conf"]
+    environment:
+      NATS_INGESTOR_PASSWORD: "${NATS_INGESTOR_PASSWORD:?Generate .env first}"
+      NATS_STORAGE_PASSWORD: "${NATS_STORAGE_PASSWORD:?Generate .env first}"
     volumes:
       - nats-data:/data
-    networks:
-      - logarys
+      - ./docker/nats.conf:/etc/nats/local.conf:ro
+    networks: [broker]
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8222/healthz"]
       interval: 5s
@@ -23,130 +18,119 @@ services:
 
   mongodb:
     image: mongo:8
-    container_name: logarys-mongodb
     restart: unless-stopped
-    ports:
-      - "27017:27017"
     volumes:
       - mongo-data:/data/db
-    networks:
-      - logarys
+    networks: [database]
     healthcheck:
       test: ["CMD-SHELL", "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' | grep 1"]
       interval: 10s
       timeout: 5s
       retries: 20
 
-  ingestor:
-    image: logarys/ingestor:${LOGARYS_VERSION:-latest}
-    container_name: logarys-ingestor
-    restart: unless-stopped
-    depends_on:
-      nats:
-        condition: service_healthy
-    ports:
-      - "3000:3000"
-    environment:
-      APP_HOST: "0.0.0.0"
-      APP_PORT: "3000"
-      NATS_URL: "nats://nats:4222"
-      CONF_FILE: "/conf/pipelines.json"
-      CONF_PIPELINES_DIR: "/conf/pipelines.d"
-    volumes:
-      - ./docker/pipelines:/conf/pipelines.d:ro
-    networks:
-      - logarys
-    healthcheck:
-      test: ["CMD", "node", "-e", "require('net').connect(3000, '127.0.0.1').on('connect', function(){process.exit(0)}).on('error', function(){process.exit(1)})"]
-      interval: 5s
-      timeout: 3s
-      retries: 30
-
   storage-manager:
-    image: logarys/storage-manager:${LOGARYS_VERSION:-latest}
-    container_name: logarys-storage-manager
+    image: logarys/storage-manager:${STORAGE_VERSION:-latest}
     restart: unless-stopped
     depends_on:
       nats:
         condition: service_healthy
       mongodb:
         condition: service_healthy
+    environment:
+      APP_HOST: "0.0.0.0"
+      APP_PORT: "3000"
+      API_TOKEN: "${STORAGE_MANAGER_API_TOKEN:?Generate .env first}"
+      NATS_URL: "nats://nats:4222"
+      NATS_USER: storage
+      NATS_PASSWORD: "${NATS_STORAGE_PASSWORD:?Generate .env first}"
+      MONGODB_URI: "mongodb://mongodb:27017"
+      MONGODB_DATABASE: logarys
+    networks: [database, broker, backend]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/readyz').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+
+  ingestor:
+    image: logarys/ingestor:${INGESTOR_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      storage-manager:
+        condition: service_healthy
     ports:
-      - "3001:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       APP_HOST: "0.0.0.0"
       APP_PORT: "3000"
       NATS_URL: "nats://nats:4222"
-      MONGO_URL: "mongodb://mongodb:27017"
-      MONGO_URI: "mongodb://mongodb:27017"
-      MONGODB_URL: "mongodb://mongodb:27017"
-      MONGODB_URI: "mongodb://mongodb:27017"
-      MONGO_DB: "logarys"
-      MONGODB_DB: "logarys"
-      MONGODB_DATABASE: "logarys"
-      DATABASE_NAME: "logarys"
-      DB_NAME: "logarys"
-    networks:
-      - logarys
+      NATS_USER: ingestor
+      NATS_PASSWORD: "${NATS_INGESTOR_PASSWORD:?Generate .env first}"
+      INGESTOR_API_TOKEN: "${INGESTOR_API_TOKEN:?Generate .env first}"
+      STORAGE_MANAGER_URL: "http://storage-manager:3000"
+      STORAGE_MANAGER_API_TOKEN: "${STORAGE_MANAGER_API_TOKEN:?Generate .env first}"
+    networks: [broker, backend]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
 
   console-manager:
-    image: logarys/console-manager:${LOGARYS_VERSION:-latest}
-    container_name: logarys-console-manager
+    image: logarys/console-manager:${CONSOLE_VERSION:-latest}
     restart: unless-stopped
     depends_on:
-      nats:
-        condition: service_healthy
       mongodb:
         condition: service_healthy
       storage-manager:
-        condition: service_started
+        condition: service_healthy
     ports:
-      - "3002:3000"
+      - "127.0.0.1:3002:3000"
     environment:
+      NODE_ENV: development
       APP_HOST: "0.0.0.0"
       APP_PORT: "3000"
-      NATS_URL: "nats://nats:4222"
-      NATS_URI: "nats://nats:4222"
-      NATS_SERVER: "nats://nats:4222"
-      NATS_SERVERS: "nats://nats:4222"
-      MONGO_URL: "mongodb://mongodb:27017"
-      MONGO_URI: "mongodb://mongodb:27017"
-      MONGODB_URL: "mongodb://mongodb:27017"
+      CONSOLE_UI_ORIGINS: "http://localhost:5173"
+      SESSION_COOKIE_SECURE: "false"
+      JWT_SECRET: "${JWT_SECRET:?Generate .env first}"
+      ADMIN_INIT_ENABLED: "${ADMIN_INIT_ENABLED:-false}"
+      ADMIN_EMAIL: "${ADMIN_EMAIL:-admin@logarys.local}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
       MONGODB_URI: "mongodb://mongodb:27017"
-      MONGO_DB: "logarys"
-      MONGODB_DB: "logarys"
-      MONGODB_DATABASE: "logarys"
-      DATABASE_NAME: "logarys"
-      DB_NAME: "logarys"
+      MONGODB_DATABASE: logarys
       STORAGE_MANAGER_URL: "http://storage-manager:3000"
-    networks:
-      - logarys
+      STORAGE_MANAGER_API_TOKEN: "${STORAGE_MANAGER_API_TOKEN:?Generate .env first}"
+      INGESTOR_URL: "http://ingestor:3000"
+      INGESTOR_API_TOKEN: "${INGESTOR_API_TOKEN:?Generate .env first}"
+    networks: [database, backend]
     healthcheck:
-      test: ["CMD", "node", "-e", "require('net').connect(3000, '127.0.0.1').on('connect', function(){process.exit(0)}).on('error', function(){process.exit(1)})"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1))"]
       interval: 5s
-      timeout: 3s
+      timeout: 4s
       retries: 30
 
   app:
-    container_name: logarys-ui
-    build:
-      context: .
-    image: logarys/ui:latest
+    build: .
+    image: logarys/ui:local
+    read_only: true
     restart: unless-stopped
     environment:
-      PUBLIC_CONSOLE_API_URL: "http://192.168.1.12:3002"
+      PUBLIC_CONSOLE_API_URL: "http://localhost:3002"
     depends_on:
       console-manager:
         condition: service_healthy
     ports:
-      - "5173:4173"
-    networks:
-      - logarys
+      - "127.0.0.1:5173:4173"
+    networks: [web]
 
 volumes:
   nats-data:
   mongo-data:
 
 networks:
-  logarys:
-    name: logarys
+  database:
+    internal: true
+  broker:
+    internal: true
+  backend: {}
+  web: {}

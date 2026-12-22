@@ -1,265 +1,58 @@
 # Logarys UI
 
-SvelteKit web console for Logarys.
+The Svelte 5 and SvelteKit 3 console connects to Console Manager. The browser never connects directly to MongoDB, NATS or Storage Manager.
 
-The UI connects to `logarys-console-manager` and provides:
+## Local development
 
-- login with JWT bearer authentication;
-- authenticated API calls;
-- log search;
-- pipeline views and admin configuration;
-- profile management;
-- admin user management.
-
-## Stack
-
-- SvelteKit 5
-- TypeScript
-- Static adapter
-- Vite preview runtime served by Node.js
-- `small-type-dependency-injection`
-
-## Install
+Use Node.js 24 and matching revisions of Console Manager, Storage Manager and Ingestor. The UI requires the Console Manager session endpoints, explicit pipeline permissions and cursor support.
 
 ```bash
-npm install
-cp .env.example .env
+npm ci --ignore-scripts
+npm run lint
+npm test
 npm run dev
 ```
 
-## Build
+Open [localhost:5173](http://localhost:5173). The development API defaults to `http://localhost:3002`. Set `PUBLIC_CONSOLE_API_URL` before starting the process to change it. Configure Console Manager with the exact browser origin in `CONSOLE_UI_ORIGINS`.
+
+## Local Compose stack
+
+Run the following once in a new checkout. The script requires OpenSSL and refuses to replace an existing `.env`. If you already have this file, add the missing keys from `.env.example` with independent, random values. Prefix NATS passwords with a letter so that the broker parses them as strings.
 
 ```bash
-npm run build
+sh bin/init-env
+docker compose config --quiet
+docker compose up --build -d
 ```
 
-## Test
+Select compatible service tags with `INGESTOR_VERSION`, `STORAGE_VERSION` and `CONSOLE_VERSION` in `.env`. Defaults use the latest published images. For unreleased changes build each service locally and use matching local tags.
 
-```bash
-npm run test
-```
+- Visit [localhost:5173](http://localhost:5173) and sign in using the administrator credentials in the local `.env`.
+- After first sign-in, set `ADMIN_INIT_ENABLED=false`, remove the bootstrap password from `.env` and recreate Console Manager. Change the initial password in **Profile**.
+- Create a pipeline using JSON parsing and header authentication. Use a separate source token for each pipeline. Ingestor refreshes its pipeline cache from Storage Manager.
+- Only the UI, Console Manager and ingestion ports bind to loopback. MongoDB uses an isolated private network without authentication in this single-host development stack. NATS authenticates the producer and consumer separately.
+- Compose uses HTTP cookies for localhost only. For production use HTTPS, a secure session cookie, private authenticated databases, separate broker credentials and encrypted connections.
 
-## Docker
+## Static deployment
 
-```bash
-docker compose up --build
-```
+`npm run build` writes the SPA to `build/`. Run `npm start` to serve the build using only Node's standard library. The Docker image runs as a non-root user on port 4173 and includes `/app/build` for the Kubernetes asset-copy step. Development dependencies stay in the builder.
 
-The UI is exposed on `http://localhost:5173` and served by `vite preview` inside the container.
+Set `PUBLIC_CONSOLE_API_URL` to an HTTPS endpoint visible to the browser or a relative prefix, such as the default `/api`. A reverse proxy must strip the prefix before forwarding to Console Manager. Provide the API on the same site so the browser can send its Strict SameSite cookie. The static server serves only the application and its runtime settings. It does not proxy API calls.
 
-## Environment
+## Session and roles
 
-```env
-PUBLIC_LOGARYS_API_URL=http://localhost:3002
-```
+`POST /auth/session` creates an HttpOnly cookie. The UI sends credentialed requests with `X-Logarys-UI: 1` and restores the current profile through `GET /users/me`. Logout revokes the active session through `POST /auth/logout`. The console removes old authentication values from local storage.
 
-`PUBLIC_LOGARYS_API_URL` must point to the console manager API.
+| Page | Administrator | Regular user |
+| --- | --- | --- |
+| `/logs` | All pipelines | Assigned pipeline IDs only |
+| `/profile` | Own account | Own account |
+| `/pipelines` | Manage pipelines | Restricted |
+| `/config` | View settings | Restricted |
+| `/admin/users` | Manage users and pipeline access | Restricted |
 
-## Authentication flow
+The API checks permissions for every request. Regular users with no pipeline assignments see no events. Raw payloads and private context fields are excluded from the regular reader view.
 
-The login page calls:
+## Log search
 
-```http
-POST /auth/login
-```
-
-Expected response from the API:
-
-```json
-{
-  "accessToken": "jwt-token",
-  "expiresIn": 43200,
-  "user": {
-    "id": "user-id",
-    "name": "Administrator",
-    "email": "admin@logarys.local",
-    "isAdmin": true,
-    "isEnabled": true
-  }
-}
-```
-
-After login, the UI stores:
-
-```txt
-access token
-current user
-```
-
-Authenticated API requests automatically send:
-
-```http
-Authorization: Bearer jwt-token
-```
-
-If the API returns `401`, the UI clears the local auth state and redirects to `/login`.
-
-## Routes
-
-```txt
-/login        public login page
-/             authenticated dashboard entry
-/logs         authenticated log search
-/pipelines    authenticated pipeline view
-/config       admin-only configuration
-/profile      authenticated own profile edition
-/admin/users  admin-only user management
-```
-
-## Permissions in the UI
-
-| Page / action | Admin | Regular user |
-|---|---:|---:|
-| Login | yes | yes |
-| Logs search | yes | yes |
-| Pipeline view | yes | yes |
-| Profile page | yes | yes |
-| Edit own name/email/password | yes | yes |
-| Admin configuration | yes | no |
-| User list | yes | no |
-| Create user | yes | no |
-| Disable user | yes | no |
-| Edit another user | yes | no |
-
-The UI hides admin-only navigation entries for non-admin users.
-
-The API is still the source of truth for permissions: hidden UI actions are not considered security controls by themselves.
-
-## Login page
-
-Route:
-
-```txt
-/login
-```
-
-The user enters:
-
-```txt
-email
-password
-```
-
-On success:
-
-- the JWT is saved;
-- the current user is saved;
-- admin users can access `/admin/users`;
-- regular users are redirected to the main console.
-
-## Profile page
-
-Route:
-
-```txt
-/profile
-```
-
-Authenticated users can edit their own:
-
-```txt
-name
-email
-password
-```
-
-The UI calls:
-
-```http
-GET /users/me
-PATCH /users/me
-```
-
-Regular users cannot update their own `isAdmin` or `isEnabled` fields.
-
-## Admin user management
-
-Route:
-
-```txt
-/admin/users
-```
-
-Admin users can:
-
-- list users;
-- create users;
-- update users;
-- enable or disable users;
-- assign or remove admin rights.
-
-The UI calls:
-
-```http
-GET    /users
-POST   /users
-PATCH  /users/:id
-PATCH  /users/:id/disable
-DELETE /users/:id
-```
-
-## Connected API actions
-
-The UI calls the backend for these actions:
-
-```txt
-POST /auth/login
-GET  /users/me
-PATCH /users/me
-GET  /users
-POST /users
-PATCH /users/:id
-PATCH /users/:id/disable
-DELETE /users/:id
-GET  /pipelines
-GET  /pipelines?query=...&inputType=...&enabled=...
-POST /pipelines
-GET  /logs?query=...&pipelineId=...&level=...&limit=...
-```
-
-List responses may be returned either directly as an array or wrapped in one of these shapes:
-
-```json
-{ "items": [] }
-{ "data": [] }
-{ "results": [] }
-```
-
-## First admin setup
-
-The UI needs an existing admin user to log in.
-
-Create one through the console manager env vars:
-
-```env
-ADMIN_INIT_ENABLED=true
-ADMIN_EMAIL=admin@logarys.local
-ADMIN_PASSWORD=change-me-password
-ADMIN_NAME=Administrator
-```
-
-Or create one manually from the console manager project:
-
-```bash
-npm run user:create -- \
-  --name "Administrator" \
-  --email admin@logarys.local \
-  --password "change-me-password" \
-  --admin
-```
-
-Then log in at:
-
-```txt
-/login
-```
-
-## Development notes
-
-When developing locally, make sure both services agree on the API URL:
-
-```env
-PUBLIC_LOGARYS_API_URL=http://localhost:3002
-```
-
-If the console manager runs on another port, update `.env` accordingly.
+The default window covers the last 24 hours. Select a different preset, **Custom range** or **All time**. The first date is inclusive and the end exclusive. Search by text or RSQL expression, then filter by pipeline and severity. Case differences in severity do not affect matching. **Next** and **Previous** keep the same event window. Click **Search** to refresh the window.

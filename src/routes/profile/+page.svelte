@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { usersApi } from '$lib/container';
-  import { updateCurrentUser } from '$services/auth/auth.store';
-  import { toUiError, type UiErrorMessage } from '$services/api/api-error';
-  import ErrorMessage from '$components/common/ErrorMessage.svelte';
+  import { usersApi } from '#lib/container.ts';
+  import { updateCurrentUser } from '#lib/services/auth/auth.store.ts';
+  import { toUiError, type UiErrorMessage } from '#lib/services/api/api-error.ts';
+  import ErrorMessage from '#lib/components/common/ErrorMessage.svelte';
 
   let name = $state('');
   let email = $state('');
@@ -44,6 +44,7 @@
         email,
         ...(password ? { password } : {})
       });
+      if (password) { window.location.replace('/login'); return; }
       password = '';
       success = 'Profile updated.';
       updateCurrentUser(user);

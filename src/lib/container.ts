@@ -1,11 +1,11 @@
 import 'reflect-metadata';
 import { Container } from 'small-type-dependency-injection';
 
-import { HttpClient } from '$services/api/http-client';
-import { LogsApi } from '$services/api/logs-api';
-import { PipelineApi } from '$services/api/pipeline-api';
-import { AuthApi } from '$services/api/auth-api';
-import { UsersApi } from '$services/api/users-api';
+import { HttpClient } from '#lib/services/api/http-client.ts';
+import { LogsApi } from '#lib/services/api/logs-api.ts';
+import { PipelineApi } from '#lib/services/api/pipeline-api.ts';
+import { AuthApi } from '#lib/services/api/auth-api.ts';
+import { UsersApi } from '#lib/services/api/users-api.ts';
 
 /**
  * Shared application services.

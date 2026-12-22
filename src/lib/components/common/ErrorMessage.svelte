@@ -1,9 +1,9 @@
 <script lang="ts">
-  import type { UiErrorMessage } from '$services/api/api-error';
+  import type { UiErrorMessage } from '#lib/services/api/api-error.ts';
 
-  let { error } = $props<{
+  let { error }: {
     error: UiErrorMessage;
-  }>();
+  } = $props();
 </script>
 
 <div class="card error-card" role="alert" aria-live="polite">

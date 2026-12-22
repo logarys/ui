@@ -1,16 +1,16 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { pipelineApi } from '$lib/container';
+  import { pipelineApi } from '#lib/container.ts';
   import type {
     PipelineConfig,
     PipelineSavePayload,
     PipelineSearchParams
-  } from '$entities/pipeline-config';
-  import PipelineForm from '$components/pipelines/PipelineForm.svelte';
-  import PipelineList from '$components/pipelines/PipelineList.svelte';
-  import PipelineSearch from '$components/pipelines/PipelineSearch.svelte';
-  import ErrorMessage from '$components/common/ErrorMessage.svelte';
-  import { toUiError, type UiErrorMessage } from '$services/api/api-error';
+  } from '#lib/entities/pipeline-config.ts';
+  import PipelineForm from '#lib/components/pipelines/PipelineForm.svelte';
+  import PipelineList from '#lib/components/pipelines/PipelineList.svelte';
+  import PipelineSearch from '#lib/components/pipelines/PipelineSearch.svelte';
+  import ErrorMessage from '#lib/components/common/ErrorMessage.svelte';
+  import { toUiError, type UiErrorMessage } from '#lib/services/api/api-error.ts';
 
   let pipelines = $state<PipelineConfig[]>([]);
   let selectedPipeline = $state<PipelineConfig | null>(null);

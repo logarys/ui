@@ -1,10 +1,10 @@
 <script lang="ts">
-  import type { PipelineConfig } from '$entities/pipeline-config';
+  import type { PipelineConfig } from '#lib/entities/pipeline-config.ts';
 
-  let { pipelines = [], onEdit } = $props<{
+  let { pipelines = [], onEdit }: {
     pipelines?: PipelineConfig[];
     onEdit?: (pipeline: PipelineConfig) => void;
-  }>();
+  } = $props();
 
   function formatDate(date?: string): string {
     if (!date) {
@@ -115,7 +115,7 @@
           <td>{displaySource(pipeline)}</td>
           <td>{displayFormat(pipeline)}</td>
           <td>
-            <span class:enabled={pipeline.enabled}>
+            <span class={{ enabled: pipeline.enabled }}>
               {pipeline.enabled ? 'Enabled' : 'Disabled'}
             </span>
           </td>

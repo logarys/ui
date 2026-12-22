@@ -1,16 +1,17 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { usersApi } from '$lib/container';
-  import type { User } from '$services/api/users-api';
-  import { currentUser } from '$services/auth/auth.store';
-  import { toUiError, type UiErrorMessage } from '$services/api/api-error';
-  import ErrorMessage from '$components/common/ErrorMessage.svelte';
+  import { usersApi } from '#lib/container.ts';
+  import type { User } from '#lib/services/api/users-api.ts';
+  import { currentUser } from '#lib/services/auth/auth.store.ts';
+  import { toUiError, type UiErrorMessage } from '#lib/services/api/api-error.ts';
+  import ErrorMessage from '#lib/components/common/ErrorMessage.svelte';
 
   let users = $state<User[]>([]);
   let selectedUser = $state<User | null>(null);
   let name = $state('');
   let email = $state('');
   let password = $state('');
+  let pipelines = $state('');
   let isAdmin = $state(false);
   let isEnabled = $state(true);
   let loading = $state(true);
@@ -45,6 +46,7 @@
     name = '';
     email = '';
     password = '';
+    pipelines = '';
     isAdmin = false;
     isEnabled = true;
   }
@@ -54,6 +56,7 @@
     name = user.name;
     email = user.email;
     password = '';
+    pipelines = (user.pipelineIds ?? []).join(', ');
     isAdmin = user.isAdmin;
     isEnabled = user.isEnabled;
     success = null;
@@ -70,6 +73,7 @@
         const saved = await usersApi.update(selectedUser.id, {
           name,
           email,
+          pipelineIds: pipelines.split(',').map(id => id.trim()).filter(Boolean),
           isAdmin,
           isEnabled,
           ...(password ? { password } : {})
@@ -80,6 +84,7 @@
           name,
           email,
           password,
+          pipelineIds: pipelines.split(',').map(id => id.trim()).filter(Boolean),
           isAdmin,
           isEnabled
         });
@@ -149,6 +154,14 @@
         Admin user
       </label>
 
+      {#if !isAdmin}
+        <label>
+          Allowed pipeline IDs
+          <input class="input" bind:value={pipelines} placeholder="payments, shipping" />
+          <small>Separate IDs with commas. An empty list grants no access to logs.</small>
+        </label>
+      {/if}
+
       <label class="checkbox">
         <input type="checkbox" bind:checked={isEnabled} />
         Enabled
@@ -177,7 +190,7 @@
             </tr>
           </thead>
           <tbody>
-            {#each users as user}
+            {#each users as user (user.id)}
               <tr>
                 <td>{user.name}</td>
                 <td>{user.email}</td>

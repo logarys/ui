@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { environment } from '$lib/config/environment';
+  import { environment } from '#lib/config/environment.ts';
 </script>
 
 <section>

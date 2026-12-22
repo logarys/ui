@@ -1,9 +1,9 @@
 <script lang="ts">
-  import type { LogEntry, LogLevel } from '$entities/log-entry';
+  import type { LogEntry } from '#lib/entities/log-entry.ts';
 
-  let { logs = [] } = $props<{
+  let { logs = [] }: {
     logs?: LogEntry[];
-  }>();
+  } = $props();
 
   function formatContext(context?: Record<string, unknown>): string {
     if (!context) {
@@ -13,8 +13,8 @@
     return JSON.stringify(context);
   }
 
-  function levelClass(level: LogLevel): string {
-    return `level level-${level}`;
+  function levelClass(level: string): string {
+    return `level level-${level.toLowerCase()}`;
   }
 </script>
 
@@ -30,7 +30,7 @@
       </tr>
     </thead>
     <tbody>
-      {#each logs as log}
+      {#each logs as log (log)}
         <tr>
           <td>{log.timestamp}</td>
           <td><span class={levelClass(log.level)}>{log.level}</span></td>

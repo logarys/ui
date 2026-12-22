@@ -1,3 +1,4 @@
-#!/bin/bash
-
-docker compose exec -it app npm $1 $2 $3 $4 $5 $6 $7 $8 $9
+#!/bin/sh
+set -eu
+# Package commands run in the build toolchain, not in the static runtime.
+exec npm "$@"

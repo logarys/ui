@@ -1,18 +1,19 @@
 <script lang="ts">
-  import { currentUser } from '$services/auth/auth.store';
+  import { resolve } from '$app/paths';
+  import { currentUser } from '#lib/services/auth/auth.store.ts';
 </script>
 
 <nav class="sidebar">
   <h1><img id="logo" src="/logo/logo.svg" alt="logarys"> <div>Logarys</div></h1>
 
-  <a href="/">Dashboard</a>
-  <a href="/logs">Logs</a>
+  <a href={resolve('/')}>Dashboard</a>
+  <a href={resolve('/logs')}>Logs</a>
   {#if $currentUser?.isAdmin}
-    <a href="/pipelines">Pipelines</a>
-    <a href="/admin/users">Users</a>
-    <a href="/config">Config</a>
+    <a href={resolve('/pipelines')}>Pipelines</a>
+    <a href={resolve('/admin/users')}>Users</a>
+    <a href={resolve('/config')}>Config</a>
   {/if}
-  <a href="/profile">Profile</a>
+  <a href={resolve('/profile')}>Profile</a>
 </nav>
 
 <style>

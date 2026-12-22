@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 declare global {
   interface Window {
@@ -18,5 +18,5 @@ export const environment = {
   production: import.meta.env.PROD,
   apiUrl:
     getRuntimeEnv('PUBLIC_CONSOLE_API_URL') ??
-    'http://localhost:3002'
+    (import.meta.env.PROD ? '/api' : 'http://localhost:3002')
 };

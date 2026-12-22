@@ -1,34 +1,21 @@
-FROM node:24-bookworm-slim AS builder
-
+FROM node:24-alpine AS builder
 WORKDIR /app
-
-ENV PUBLIC_LOGARYS_API_URL=${PUBLIC_LOGARYS_API_URL}
-
-COPY package*.json ./
-RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
-
-COPY . .
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY tsconfig.json vite.config.ts ./
+COPY src ./src
+COPY static ./static
 RUN npm run build
 
-FROM node:24-bookworm-slim AS runner
-
+FROM node:24-alpine AS runtime
+# Keep runtime OS patches current and remove bundled package managers.
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v* \
+  && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
-
-ENV NODE_ENV=production
-ENV HOST=0.0.0.0
-ENV PORT=4173
-
-COPY package*.json ./
-RUN if [ -f package-lock.json ]; then npm ci --include=dev; else npm install; fi \
-  && npm cache clean --force
-
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=4173
 COPY --from=builder /app/build ./build
-COPY --from=builder /app/.svelte-kit ./.svelte-kit
-COPY --from=builder /app/static ./static
-COPY --from=builder /app/svelte.config.js ./svelte.config.js
-COPY --from=builder /app/vite.config.ts ./vite.config.ts
-COPY --from=builder /app/tsconfig.json ./tsconfig.json
-
+COPY docker/serve.mjs ./docker/serve.mjs
+USER node
 EXPOSE 4173
-
-ENTRYPOINT npm run start
+CMD ["node", "docker/serve.mjs"]

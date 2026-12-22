@@ -6,13 +6,13 @@
     PipelineInputType,
     PipelineParserType,
     PipelineSavePayload
-  } from '$entities/pipeline-config';
+  } from '#lib/entities/pipeline-config.ts';
 
-  let { selectedPipeline = null, onSave, onCancel } = $props<{
+  let { selectedPipeline = null, onSave, onCancel }: {
     selectedPipeline?: PipelineConfig | null;
     onSave: (pipeline: PipelineSavePayload, existingPipeline: PipelineConfig | null) => Promise<void> | void;
     onCancel?: () => void;
-  }>();
+  } = $props();
 
   let technicalId = $state('');
   let name = $state('');
@@ -272,6 +272,9 @@
     parserType: string,
     pipelineSource: string
   ): Record<string, unknown> {
+    if (!isRecord(config.security) || !config.security.mode) {
+      throw new Error('Choose a security mode explicitly.');
+    }
     const parser = isRecord(config.parser) ? { ...config.parser } : {};
     parser.type = normalizeParserType(parser.type ?? parserType);
 
@@ -289,9 +292,7 @@
       publish: isRecord(config.publish)
         ? config.publish
         : { subject: `logs.${pipelineSource}.normalized` },
-      security: isRecord(config.security)
-        ? config.security
-        : { mode: 'none' }
+      security: config.security
     };
   }
 
@@ -325,7 +326,7 @@
         subject: `logs.${defaultSource}.normalized`
       },
       security: {
-        mode: 'none'
+        mode: 'header', token: ''
       }
     };
 
@@ -420,7 +421,7 @@
   </label>
 
   {#if syntaxMessage}
-    <p class:syntax-ok={syntaxOk} class:error={!syntaxOk}>{syntaxMessage}</p>
+    <p class={syntaxOk ? 'syntax-ok' : 'error'}>{syntaxMessage}</p>
   {/if}
 
   <div class="actions">

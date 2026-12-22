@@ -1,9 +1,16 @@
 <script lang="ts">
-  import { currentUser, logout } from '$services/auth/auth.store';
+  import { currentUser, logout } from '#lib/services/auth/auth.store.ts';
 
-  function signOut(): void {
-    logout();
-    window.location.href = '/login';
+  import { authApi } from '#lib/container.ts';
+  let logoutFailed = $state(false);
+  async function signOut(): Promise<void> {
+    try {
+      await authApi.signOut();
+      logout();
+      window.location.replace('/login');
+    } catch {
+      logoutFailed = true;
+    }
   }
 </script>
 
@@ -16,6 +23,7 @@
   <div class="user-area">
     {#if $currentUser}
       <span>{$currentUser.name} · {$currentUser.isAdmin ? 'admin' : 'user'}</span>
+      {#if logoutFailed}<span role="alert">Logout failed. Please retry.</span>{/if}
       <button class="btn secondary" type="button" onclick={signOut}>Logout</button>
     {/if}
   </div>

@@ -1,4 +1,4 @@
-import { environment } from '$lib/config/environment';
+import { environment } from '#lib/config/environment.ts';
 import type {
   PipelineConfig,
   PipelineConfigObject,
@@ -7,7 +7,7 @@ import type {
   PipelineParserConfig,
   PipelineSearchParams,
   PipelineUpdatePayload
-} from '$entities/pipeline-config';
+} from '#lib/entities/pipeline-config.ts';
 import { HttpClient, type ApiResponse } from './http-client';
 import { createApiRequestError } from './api-error';
 import { normalizeListResponse } from './response-normalizer';

@@ -1,5 +1,5 @@
-import { environment } from '$lib/config/environment';
-import type { CurrentUser } from '$services/auth/auth.store';
+import { environment } from '#lib/config/environment.ts';
+import type { CurrentUser } from '#lib/services/auth/auth.store.ts';
 import { HttpClient } from './http-client';
 import { createApiRequestError } from './api-error';
 
@@ -9,6 +9,7 @@ export interface User extends CurrentUser {
 }
 
 export interface CreateUserPayload {
+  pipelineIds?: string[];
   name: string;
   email: string;
   password: string;
@@ -17,6 +18,7 @@ export interface CreateUserPayload {
 }
 
 export interface UpdateUserPayload {
+  pipelineIds?: string[];
   name?: string;
   email?: string;
   password?: string;

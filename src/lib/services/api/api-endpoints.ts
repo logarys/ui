@@ -1,4 +1,4 @@
-import { environment } from '$lib/config/environment';
+import { environment } from '#lib/config/environment.ts';
 
 export const apiEndpoints = {
   pipelines: [

@@ -1,10 +1,10 @@
 <script lang="ts">
-  import type { PipelineInputType, PipelineSearchParams } from '$entities/pipeline-config';
+  import type { PipelineInputType, PipelineSearchParams } from '#lib/entities/pipeline-config.ts';
 
-  let { onSearch, disabled = false } = $props<{
+  let { onSearch, disabled = false }: {
     onSearch: (params: PipelineSearchParams) => Promise<void> | void;
     disabled?: boolean;
-  }>();
+  } = $props();
 
   let query = $state('');
   let inputType = $state<PipelineInputType | ''>('');

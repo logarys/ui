@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { authApi } from '$lib/container';
-  import { saveAuth } from '$services/auth/auth.store';
-  import { toUiError, type UiErrorMessage } from '$services/api/api-error';
-  import ErrorMessage from '$components/common/ErrorMessage.svelte';
+  import { authApi } from '#lib/container.ts';
+  import { updateCurrentUser } from '#lib/services/auth/auth.store.ts';
+  import { toUiError, type UiErrorMessage } from '#lib/services/api/api-error.ts';
+  import ErrorMessage from '#lib/components/common/ErrorMessage.svelte';
 
   let email = $state('');
   let password = $state('');
@@ -15,7 +15,7 @@
 
     try {
       const response = await authApi.login(email, password);
-      saveAuth(response.accessToken, response.user);
+      updateCurrentUser(response.user);
       window.location.href = response.user.isAdmin ? '/admin/users' : '/logs';
     } catch (e) {
       error = toUiError(e, 'Invalid credentials');

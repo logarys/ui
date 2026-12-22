@@ -1,5 +1,5 @@
-import { browser } from '$app/environment';
-import { getToken, logout } from '$services/auth/auth.store';
+import { browser } from '$app/env';
+import { logout } from '#lib/services/auth/auth.store.ts';
 
 export const HttpStatus = {
   OK: 200,
@@ -75,11 +75,11 @@ export class HttpClient {
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
-    const token = getToken();
+
 
     const requestHeaders: HeadersInit = {
       Accept: 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      'X-Logarys-UI': '1',
       ...(body !== null ? { 'Content-Type': 'application/json' } : {}),
       ...headers
     };
@@ -88,6 +88,7 @@ export class HttpClient {
       const response = await fetch(fullUrl, {
         method,
         headers: requestHeaders,
+        credentials: 'include',
         signal: controller.signal,
         body: body !== null ? JSON.stringify(body) : undefined
       });

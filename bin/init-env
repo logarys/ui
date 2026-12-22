@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+umask 077
+file=$(mktemp .env.XXXXXXXX)
+trap 'rm -f "$file"' EXIT
+while IFS= read -r line; do
+  case "$line" in
+    *_PASSWORD=|*_TOKEN=|JWT_SECRET=) value=$(openssl rand -hex 32); printf '%slocal_%s\n' "$line" "$value" ;;
+    *) printf '%s\n' "$line" ;;
+  esac
+done <.env.example >"$file"
+ln "$file" .env || { echo "Refusing to overwrite .env" >&2; exit 1; }
