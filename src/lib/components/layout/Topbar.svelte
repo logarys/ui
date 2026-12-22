@@ -31,8 +31,8 @@
 
 <style>
   .topbar {
-    height: 64px;
-    padding: 0 1.5rem;
+    min-height: 64px;
+    padding: .25rem 1.5rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -58,5 +58,11 @@
 
   .user-area .btn {
     padding: 0.45rem 0.75rem;
+  }
+
+  @media (max-width: 600px) {
+    .topbar { padding: .5rem 1rem; }
+    .topbar > div:first-child span { display: none; }
+    .user-area { min-width: 0; overflow-wrap: anywhere; }
   }
 </style>

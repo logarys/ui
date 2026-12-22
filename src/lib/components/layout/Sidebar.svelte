@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
   import { currentUser } from '#lib/services/auth/auth.store.ts';
 </script>
 
@@ -8,6 +9,7 @@
 
   <a href={resolve('/')}>Dashboard</a>
   <a href={resolve('/logs')}>Logs</a>
+  <a href={resolve('/analytics')} aria-current={page.url.pathname === '/analytics' ? 'page' : undefined}>Analytics</a>
   {#if $currentUser?.isAdmin}
     <a href={resolve('/pipelines')}>Pipelines</a>
     <a href={resolve('/admin/users')}>Users</a>
@@ -47,6 +49,11 @@
     padding: 0.75rem 0.9rem;
     border-radius: var(--radius-md);
     color: var(--color-muted);
+  }
+
+  a[aria-current] {
+    background: var(--color-panel-light);
+    color: var(--color-primary);
   }
 
   a:hover {
